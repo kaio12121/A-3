@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Servidores – A3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#fff;color:#1a1a1a;font-size:13px}
+.titulo{background:#eef3fa;padding:10px 16px;font-size:12px;display:flex;align-items:center;gap:10px}
+.titulo i{width:14px;height:14px;background:#1b9de2;border-radius:3px;display:inline-block}
+.app{display:grid;grid-template-columns:257px minmax(0,1fr);min-height:calc(100vh - 36px)}
+aside{padding:10px 6px;border-right:1px solid #e5e5e5}
+.item{display:flex;gap:10px;align-items:center;padding:8px 8px 8px 10px;border-radius:6px;cursor:pointer;position:relative;border:0;background:transparent;width:100%;text-align:left;font:inherit;color:inherit}
+.item:hover{background:#f5f5f5}
+.item.sel{background:#ececec}
+.item.sel::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:2px;background:#0067c0}
+.item canvas{width:64px;height:40px;border:1px solid #999;background:#fff;flex:none}
+.item b{display:block;font-size:15px;font-weight:600}
+.item span{display:block;color:#555;font-size:12px;line-height:1.3}
+main{padding:12px 20px 30px;min-width:0}
+.topo{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.topo h2{margin:0;font-size:15px;font-weight:600}
+.entrada{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.entrada input{width:96px;padding:5px 8px;border:1px solid #bbb;border-radius:4px;font:inherit}
+.entrada button,.btn{padding:5px 14px;border:1px solid #bbb;background:#fbfbfb;border-radius:4px;font:inherit;cursor:pointer}
+.entrada button:hover,.btn:hover{background:#f0f0f0}
+.erro{color:#b00020;font-size:12px}
+.pane{display:none}.pane.on{display:block}
+.cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cab h1{margin:0;font-size:26px;font-weight:400}
+.cab span{font-size:14px;color:#222}
+.lab{display:flex;justify-content:space-between;color:#555;font-size:12px;margin:4px 0 2px}
+.grande{width:100%;height:280px;display:block;border:1px solid #1b9de2;background:#fff}
+.stats{display:flex;flex-wrap:wrap;gap:20px 40px;margin-top:10px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(120px,auto));gap:10px 28px}
+.nums small{display:block;color:#555;font-size:12px}
+.nums .v{font-size:24px;line-height:1.2}
+.kv{display:grid;grid-template-columns:auto auto;gap:3px 28px;align-content:start;font-size:12px}
+.kv span:nth-child(odd){color:#555}
+.sec{margin-top:18px}
+.sec h3{margin:0 0 6px;font-size:13px;font-weight:600}
+pre{margin:0;font-family:Consolas,monospace;font-size:13px;overflow-x:auto}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:6px}
+.form label{display:flex;flex-direction:column;font-size:12px;color:#555;gap:3px}
+.form input{padding:5px 8px;border:1px solid #bbb;border-radius:4px;font:inherit;color:#1a1a1a}
+.box{background:#f5f7fa;border-radius:6px;padding:10px 12px;margin:10px 0;line-height:1.7;overflow-x:auto}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;max-width:460px}
+th,td{border:1px solid #ddd;padding:4px 8px;text-align:center}
+th{background:#f3f3f3;font-weight:600}
+.ok{color:#107c10}.warn{color:#b45309}.err{color:#c42b1c}
+.st{font-weight:600}
+.nota{font-size:12px;color:#555;margin-top:6px}
+:focus-visible{outline:2px solid #0067c0;outline-offset:2px}
+@media (max-width:760px){.app{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #e5e5e5}}
+</style>
+</head>
+<body>
+<div class="titulo"><i></i>Simulador de Servidores – A3</div>
+<div class="app">
+  <aside>
+    <button class="item sel" data-pane="lim" type="button"><canvas id="mini-lim"></canvas><div><b>Latência da API</b><span>Limites</span><span id="s-lim">–</span></div></button>
+    <button class="item" data-pane="der" type="button"><canvas id="mini-der"></canvas><div><b>Memória RAM</b><span>Derivadas</span><span id="s-der">–</span></div></button>
+    <button class="item" data-pane="prim" type="button"><canvas id="mini-prim"></canvas><div><b>Vazão acumulada</b><span>Primitivas</span><span id="s-prim">–</span></div></button>
+    <button class="item" data-pane="mat" type="button"><canvas id="mini-mat"></canvas><div><b>Servidores</b><span>Matrizes</span><span id="s-mat">–</span></div></button>
+  </aside>
+
+  <main>
+    <div class="topo">
+      <h2>Desempenho</h2>
+      <div class="entrada">
+        <span class="erro" id="erro" role="alert"></span>
+        <label for="n">Requisições por segundo (n):</label>
+        <input id="n" type="number" min="0" step="1" value="500">
+        <button id="calcular" type="button">Calcular</button>
+      </div>
+    </div>
+
+    <!-- LIMITES -->
+    <section class="pane on" id="pane-lim">
+      <div class="cab"><h1>Latência da API</h1><span>T(n) = 100 / (1 − n/C), C = 1.000 req/s</span></div>
+      <div class="lab"><span>Tempo de resposta (ms, limitado a 2.000 no gráfico)</span><span>2.000</span></div>
+      <canvas class="grande" id="big-lim"></canvas>
+      <div class="lab"><span>60 segundos</span><span>0</span></div>
+      <div class="stats">
+        <div class="nums">
+          <div><small>Requisições (n)</small><div class="v" id="l-n">–</div></div>
+          <div><small>Tempo de resposta</small><div class="v" id="l-t">–</div></div>
+          <div><small>Uso da capacidade</small><div class="v" id="l-uso">–</div></div>
+          <div><small>Capacidade (C)</small><div class="v">1.000 req/s</div></div>
+        </div>
+        <div class="kv">
+          <span>Normal</span><span>até 50% de C (500 req/s)</span>
+          <span>Lento</span><span>até 90% de C (900 req/s)</span>
+          <span>Crítico</span><span>acima de 90% de C</span>
+          <span>Limite</span><span>n → 1000⁻ ⇒ T(n) → +∞</span>
+          <span>Situação</span><span class="st" id="l-frase">–</span>
+        </div>
+      </div>
+      <div class="sec"><h3>Tabela de aproximação (n perto de 1.000)</h3><div class="tbl"><table id="tabela"></table></div></div>
+    </section>
+
+    <!-- DERIVADAS -->
+    <section class="pane" id="pane-der">
+      <div class="cab"><h1>Consumo de memória RAM</h1><span>M(t) = b₃t³ + b₂t² + b₁t + b₀ (MB)</span></div>
+      <div class="form" style="margin-top:10px">
+        <label>b₀ (constante, MB)<input id="d-b0" type="number" value="2048" step="any"></label>
+        <label>b₁ (t)<input id="d-b1" type="number" value="30" step="any"></label>
+        <label>b₂ (t²)<input id="d-b2" type="number" value="2" step="any"></label>
+        <label>b₃ (t³)<input id="d-b3" type="number" value="0" step="any"></label>
+        <label>Instante t (s)<input id="d-t" type="number" value="5" step="any"></label>
+        <label>Janela do gráfico (s)<input id="d-j" type="number" value="10" step="any"></label>
+      </div>
+      <div class="erro" id="d-erro" role="alert"></div>
+      <canvas class="grande" id="big-der" width="720" height="280"></canvas>
+      <div class="stats">
+        <div class="nums">
+          <div><small>Taxa instantânea M′(t)</small><div class="v" id="d-rate">–</div></div>
+          <div><small>Consumo M(t)</small><div class="v" id="d-mem">–</div></div>
+          <div><small>Uso da RAM</small><div class="v" id="d-uso">–</div></div>
+          <div><small>Capacidade</small><div class="v">8.192 MB</div></div>
+        </div>
+        <div class="kv" style="grid-template-columns:1fr">
+          <span id="d-m"></span><span id="d-d"></span><span id="d-calc"></span>
+          <span>Situação: <b class="st" id="d-sit">–</b></span>
+        </div>
+      </div>
+      <div class="sec"><h3>Taxa de variação como limite: M′(t) = lim<sub>h→0</sub> [M(t+h) − M(t)] / h</h3><div class="tbl"><table id="d-tabela"></table></div></div>
+      <p class="nota">A reta tracejada é a tangente em t, cujo coeficiente angular é a taxa instantânea M′(t). Capacidade de RAM assumida: 8.192 MB.</p>
+    </section>
+
+    <!-- PRIMITIVAS -->
+    <section class="pane" id="pane-prim">
+      <div class="cab"><h1>Vazão acumulada</h1><span>V(t) = a₃t³ + a₂t² + a₁t + a₀ (req/s)</span></div>
+      <div class="form" style="margin-top:10px">
+        <label>a₀ (constante)<input id="p-a0" type="number" value="10" step="any"></label>
+        <label>a₁ (t)<input id="p-a1" type="number" value="4" step="any"></label>
+        <label>a₂ (t²)<input id="p-a2" type="number" value="3" step="any"></label>
+        <label>a₃ (t³)<input id="p-a3" type="number" value="0" step="any"></label>
+        <label>t₀ (s)<input id="p-t0" type="number" value="0" step="any"></label>
+        <label>t₁ (s)<input id="p-t1" type="number" value="4" step="any"></label>
+      </div>
+      <div class="erro" id="p-erro" role="alert"></div>
+      <canvas class="grande" id="big-prim" width="720" height="280"></canvas>
+      <div class="stats">
+        <div class="nums">
+          <div><small>Total acumulado</small><div class="v" id="p-vol">–</div></div>
+          <div><small>Intervalo</small><div class="v" id="p-int">–</div></div>
+        </div>
+        <div class="kv" style="grid-template-columns:1fr">
+          <span id="p-v"></span><span id="p-s"></span><span id="p-ftc"></span>
+        </div>
+      </div>
+      <p class="nota">A área sob V(t) entre t₀ e t₁ é o volume acumulado. A constante C da primitiva se cancela em S(t₁) − S(t₀).</p>
+    </section>
+
+    <!-- MATRIZES -->
+    <section class="pane" id="pane-mat">
+      <div class="cab"><h1>Servidores</h1><span>Balanceamento de carga (matriz 3×3)</span></div>
+      <div class="lab"><span>Utilização (% da capacidade, limitada a 100%) · <b style="color:#1b9de2">S1</b> · <b style="color:#9b4fb8">S2</b> · <b style="color:#4a9a2a">S3</b></span><span>100%</span></div>
+      <canvas class="grande" id="big-mat"></canvas>
+      <div class="lab"><span>60 segundos</span><span>0</span></div>
+      <div class="stats">
+        <div class="nums">
+          <div><small>Servidor S1 · carga <span id="m-c0">–</span></small><div class="v" id="m-u0">–</div><small class="st" id="m-st0">–</small></div>
+          <div><small>Servidor S2 · carga <span id="m-c1">–</span></small><div class="v" id="m-u1">–</div><small class="st" id="m-st1">–</small></div>
+          <div><small>Servidor S3 · carga <span id="m-c2">–</span></small><div class="v" id="m-u2">–</div><small class="st" id="m-st2">–</small></div>
+          <div><small>Capacidade por servidor</small><div class="v">500 req/s</div></div>
+        </div>
+        <div class="kv">
+          <span>Capacidade nominal</span><span>1.500 req/s</span>
+          <span>Limite da API</span><span>1.000 req/s</span>
+          <span>Total recebido</span><span id="m-tot">–</span>
+          <span>Total distribuído</span><span id="m-dist">–</span>
+          <span>Verificação</span><span class="st" id="m-ver">–</span>
+          <span>Status da API</span><span class="st" id="m-api">–</span>
+        </div>
+      </div>
+      <div class="sec cols">
+        <div><h3>Matriz de distribuição</h3><pre id="m-matriz"></pre><p class="nota">Linhas: S1, S2, S3. Colunas: consultas, processamento, armazenamento.</p></div>
+        <div><h3>Vetor de requisições</h3><pre id="m-vetor"></pre></div>
+        <div><h3>Vetor resultado (cargas)</h3><pre id="m-res"></pre></div>
+      </div>
+      <p class="nota">O limite da API é um gargalo independente da capacidade dos servidores.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const C = 1000, N = 60, MAXG = 2000, PN = 0.5, PA = 0.9;
+  const AZUL = "#1b9de2", ROXO = "#9b4fb8", VERDE = "#4a9a2a";
+
+  // ============ LIMITES ============
+  const T = (n) => 100 / (1 - n / C);
+  const pct = (n) => (n / C * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
+  const amostra = (n) => n >= C ? MAXG : Math.min(T(n), MAXG);
+
+  // ============ PRIMITIVAS (coeficientes do maior grau para o menor) ============
+  function avaliarPolinomio(coef, t) {
+    const g = coef.length - 1; let s = 0;
+    for (let i = 0; i < coef.length; i++) s += coef[i] * Math.pow(t, g - i);
+    return s;
+  }
+  function primitiva(coef) { // ∫ c·tⁿ dt = c/(n+1)·tⁿ⁺¹, C = 0
+    const g = coef.length - 1; const p = coef.map((c, i) => c / (g - i + 1)); p.push(0); return p;
+  }
+  function volumeAcumulado(coef, t0, t1) { // S(t1) − S(t0)
+    const S = primitiva(coef); return avaliarPolinomio(S, t1) - avaliarPolinomio(S, t0);
+  }
+  // ============ DERIVADAS: regra da potência d/dt (c·tⁿ) = n·c·tⁿ⁻¹ ============
+  const RAM = 8192;
+  function derivada(coef) {
+    const g = coef.length - 1;
+    return coef.slice(0, -1).map((c, i) => c * (g - i));
+  }
+  const quociente = (coef, t, h) => (avaliarPolinomio(coef, t + h) - avaliarPolinomio(coef, t)) / h;
+  const fnum = (v) => Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100).replace(".", ",");
+  function fpoli(coef) {
+    const sup = { 2: "²", 3: "³", 4: "⁴", 5: "⁵" }; const g = coef.length - 1; let s = "";
+    coef.forEach((c, i) => {
+      if (c === 0) return;
+      const e = g - i, a = Math.abs(c);
+      if (s === "") { if (c < 0) s += "−"; } else s += c < 0 ? " − " : " + ";
+      if (e === 0) { s += fnum(a); return; }
+      if (a !== 1) s += fnum(a);
+      s += "t"; if (e > 1) s += sup[e] || "^" + e;
+    });
+    return s === "" ? "0" : s;
+  }
+
+  // ============ MATRIZES ============
+  function calcularCarga(total) {
+    const matriz = [[0.5, 0.2, 0.3], [0.3, 0.5, 0.2], [0.2, 0.3, 0.5]];
+    const vetor = [total * 0.5, total * 0.3, total * 0.2];
+    const resultado = [0, 0, 0];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) resultado[i] += matriz[i][j] * vetor[j];
+    const capacidade = 500, eps = 1e-9;
+    const utilizacao = resultado.map((r) => r / capacidade * 100);
+    const status = utilizacao.map((u) => Math.abs(u - 100) < eps ? "Saturado" : u > 100 ? "ALERTA: Sobrecarga" : "Normal");
+    const soma = resultado[0] + resultado[1] + resultado[2];
+    const verificacao = Math.abs(soma - total) < Math.max(1e-9, total * 1e-12) ? "OK" : "ERRO";
+    const apiAlerta = total >= C;
+    return { matriz, vetor, resultado, capacidade, utilizacao, status, total, soma, verificacao, apiAlerta,
+      statusSistema: apiAlerta ? "ALERTA: Limite da API atingido ou ultrapassado." : "API dentro do limite." };
+  }
+
+  // ============ ESTADO E DESENHO ============
+  let nAtual = 500, dados = null, painel = "lim", srv = 0, prim = null, der = null;
+  const hist = { lim: [], s: [[], [], []] };
+
+  function serie(cv, ys, max, cor, grade, cheio, sobrepor) {
+    const d = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const g = cv.getContext("2d");
+    if (!sobrepor) { cv.width = w * d; cv.height = h * d; g.scale(d, d); }
+    if (grade && !sobrepor) {
+      g.strokeStyle = "#e3e3e3"; g.lineWidth = 1; g.beginPath();
+      for (let i = 1; i < 20; i++) { const x = Math.round(w * i / 20) + .5; g.moveTo(x, 0); g.lineTo(x, h); }
+      for (let i = 1; i < 10; i++) { const y = Math.round(h * i / 10) + .5; g.moveTo(0, y); g.lineTo(w, y); }
+      g.stroke();
+    }
+    if (ys.length < 2) return;
+    g.beginPath(); let x0 = 0, xl = 0;
+    ys.forEach((v, i) => {
+      const x = cheio ? w * i / (ys.length - 1) : w * (N - ys.length + i) / (N - 1);
+      const y = h - 1 - Math.min(v / max, 1) * (h - 2);
+      i ? g.lineTo(x, y) : (g.moveTo(x, y), x0 = x); xl = x;
+    });
+    g.strokeStyle = cor; g.lineWidth = grade ? 2 : 1.3; g.stroke();
+    g.lineTo(xl, h); g.lineTo(x0, h); g.closePath();
+    g.globalAlpha = .22; g.fillStyle = cor; g.fill(); g.globalAlpha = 1;
+  }
+
+  function primYs(coef, t0, t1, n) {
+    const ys = []; for (let i = 0; i <= n; i++) ys.push(avaliarPolinomio(coef, t0 + (t1 - t0) * i / n)); return ys;
+  }
+
+  function grafico(id, coef, t0, t1, ylab, tang) {
+    const cv = $(id), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+    const m = { l: 60, r: 16, t: 16, b: 36 };
+    g.clearRect(0, 0, W, H);
+    const ys = primYs(coef, t0, t1, 200);
+    const yMin = Math.min(0, ...ys), yMax = Math.max(0, ...ys), span = yMax - yMin || 1;
+    const X = (x) => m.l + (x - t0) / (t1 - t0) * (W - m.l - m.r);
+    const Y = (y) => H - m.b - (y - yMin) / span * (H - m.t - m.b);
+    g.strokeStyle = "#999"; g.fillStyle = "#555"; g.font = "12px Segoe UI, Arial"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(m.l, m.t); g.lineTo(m.l, H - m.b); g.lineTo(W - m.r, H - m.b); g.stroke();
+    g.textAlign = "right";
+    for (let k = 0; k <= 4; k++) { const v = yMin + span * k / 4; g.fillText(fmt(v).replace(",00", ""), m.l - 6, Y(v) + 4); }
+    g.textAlign = "center";
+    for (let k = 0; k <= 4; k++) { const v = t0 + (t1 - t0) * k / 4; g.fillText(fnum(v), X(v), H - m.b + 16); }
+    g.fillText("tempo (s)", (m.l + W - m.r) / 2, H - 4);
+    g.save(); g.translate(12, (m.t + H - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(ylab, 0, 0); g.restore();
+    g.fillStyle = "rgba(27,157,226,.22)"; g.beginPath(); g.moveTo(X(t0), Y(0));
+    ys.forEach((y, i) => g.lineTo(X(t0 + (t1 - t0) * i / 200), Y(y))); g.lineTo(X(t1), Y(0)); g.closePath(); g.fill();
+    g.strokeStyle = AZUL; g.lineWidth = 2; g.beginPath();
+    ys.forEach((y, i) => { const x = X(t0 + (t1 - t0) * i / 200); i ? g.lineTo(x, Y(y)) : g.moveTo(x, Y(y)); }); g.stroke();
+    if (tang) {
+      g.save(); g.beginPath(); g.rect(m.l, m.t, W - m.l - m.r, H - m.t - m.b); g.clip();
+      g.strokeStyle = "#c42b1c"; g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath();
+      g.moveTo(X(t0), Y(tang.m + tang.d * (t0 - tang.t))); g.lineTo(X(t1), Y(tang.m + tang.d * (t1 - tang.t))); g.stroke();
+      g.setLineDash([]); g.fillStyle = "#c42b1c"; g.beginPath(); g.arc(X(tang.t), Y(tang.m), 5, 0, 2 * Math.PI); g.fill();
+      g.restore();
+    }
+  }
+  function graficoPrim() { if (prim) grafico("big-prim", prim.coef, prim.t0, prim.t1, "V(t) (req/s)"); }
+  function graficoDer() {
+    if (der) grafico("big-der", der.coef, 0, der.janela, "M(t) (MB)", { t: der.t, m: der.m, d: der.d });
+  }
+
+  function redesenhar() {
+    serie($("mini-lim"), hist.lim, MAXG, AZUL, false);
+    serie($("mini-mat"), hist.s[0].map((_, i) => Math.max(hist.s[0][i], hist.s[1][i], hist.s[2][i])), 100, ROXO, false);
+    if (prim) serie($("mini-prim"), primYs(prim.coef, prim.t0, prim.t1, 60), Math.max(...primYs(prim.coef, prim.t0, prim.t1, 60), 1), VERDE, false, true);
+    if (der) { const ys = primYs(der.coef, 0, der.janela, 60); serie($("mini-der"), ys, Math.max(...ys, 1), AZUL, false, true); }
+    if (painel === "lim") serie($("big-lim"), hist.lim, MAXG, AZUL, true);
+    if (painel === "mat") {
+      serie($("big-mat"), hist.s[0], 100, AZUL, true);
+      serie($("big-mat"), hist.s[1], 100, ROXO, true, false, true);
+      serie($("big-mat"), hist.s[2], 100, VERDE, true, false, true);
+    }
+    if (painel === "prim") graficoPrim();
+    if (painel === "der") graficoDer();
+  }
+
+  function empurrar() {
+    if (nAtual === null || !dados) return;
+    hist.lim.push(amostra(nAtual)); if (hist.lim.length > N) hist.lim.shift();
+    dados.utilizacao.forEach((u, i) => { hist.s[i].push(u); if (hist.s[i].length > N) hist.s[i].shift(); });
+  }
+
+  // ============ ATUALIZAÇÃO DA TELA ============
+  function limites(n) {
+    const sat = n >= C, t = T(n);
+    let frase, cl;
+    if (sat) { frase = "O servidor trava: não aguenta mais requisições."; cl = "err"; }
+    else if (n <= PN * C) { frase = "O servidor responde rápido."; cl = "ok"; }
+    else if (n <= PA * C) { frase = "O servidor começa a ficar lento."; cl = "warn"; }
+    else { frase = "O servidor está quase travando: cada resposta demora muito."; cl = "err"; }
+    $("l-n").textContent = n.toLocaleString("pt-BR") + " req/s";
+    $("l-t").textContent = sat ? "+∞" : fmt(t) + " ms";
+    $("l-uso").textContent = pct(n);
+    const f = $("l-frase"); f.textContent = frase; f.className = "st " + cl;
+    $("s-lim").textContent = (sat ? "Saturado" : fmt(t) + " ms") + " · " + pct(n);
+  }
+
+  function matrizes(d) {
+    $("m-matriz").textContent = d.matriz.map((l) => "[ " + l.join("   ") + " ]").join("\n");
+    $("m-vetor").textContent = d.vetor.map((v) => "[ " + v.toFixed(2) + " ]").join("\n");
+    $("m-res").textContent = d.resultado.map((v) => "[ " + v.toFixed(2) + " ]").join("\n");
+    $("s-mat").textContent = d.utilizacao.map((u, i) => "S" + (i + 1) + " " + u.toFixed(0) + "%").join(" · ");
+    $("m-tot").textContent = d.total.toLocaleString("pt-BR");
+    $("m-dist").textContent = d.soma.toFixed(2);
+    const v = $("m-ver"); v.textContent = d.verificacao; v.className = "st " + (d.verificacao === "OK" ? "ok" : "err");
+    const a = $("m-api"); a.textContent = d.statusSistema; a.className = "st " + (d.apiAlerta ? "err" : "ok");
+    servidorSel();
+  }
+
+  function servidorSel() {
+    if (!dados) return;
+    for (let i = 0; i < 3; i++) {
+      $("m-u" + i).textContent = dados.utilizacao[i].toFixed(2).replace(".", ",") + "%";
+      $("m-c" + i).textContent = dados.resultado[i].toFixed(2).replace(".", ",") + " req/s";
+      const st = dados.status[i], el = $("m-st" + i);
+      el.textContent = st; el.className = "st " + (st === "Normal" ? "ok" : st === "Saturado" ? "warn" : "err");
+    }
+  }
+
+  function primitivas() {
+    $("p-erro").textContent = "";
+    try {
+      const lerP = (id, msg) => { const v = parseFloat($(id).value); if (!Number.isFinite(v)) throw new Error(msg); return v; };
+      const mc = "Preencha todos os coeficientes com números.";
+      const coef = [lerP("p-a3", mc), lerP("p-a2", mc), lerP("p-a1", mc), lerP("p-a0", mc)];
+      const t0 = lerP("p-t0", "Informe um valor válido para t₀."), t1 = lerP("p-t1", "Informe um valor válido para t₁.");
+      if (t0 < 0) throw new Error("O tempo inicial não pode ser negativo.");
+      if (t1 <= t0) throw new Error("O tempo final deve ser maior que o inicial.");
+      const S = primitiva(coef), vol = volumeAcumulado(coef, t0, t1);
+      $("p-v").textContent = "V(t) = " + fpoli(coef);
+      $("p-s").textContent = "S(t) = " + fpoli(S) + "   (primitiva, com C = 0)";
+      $("p-ftc").textContent = "Volume = S(" + fnum(t1) + ") − S(" + fnum(t0) + ") = " + fmt(avaliarPolinomio(S, t1)) + " − " + fmt(avaliarPolinomio(S, t0)) + " = " + fmt(vol);
+      $("p-vol").textContent = fmt(vol);
+      $("p-int").textContent = fnum(t0) + " a " + fnum(t1) + " s";
+      $("s-prim").textContent = fmt(vol) + " req acumuladas";
+      prim = { coef, t0, t1 };
+    } catch (e) { $("p-erro").textContent = e.message; }
+  }
+
+  function derivadas() {
+    $("d-erro").textContent = "";
+    try {
+      const lerD = (id, msg) => { const v = parseFloat($(id).value); if (!Number.isFinite(v)) throw new Error(msg); return v; };
+      const mc = "Preencha todos os coeficientes com números.";
+      const coef = [lerD("d-b3", mc), lerD("d-b2", mc), lerD("d-b1", mc), lerD("d-b0", mc)];
+      const t = lerD("d-t", "Informe um instante t válido."), jan = lerD("d-j", "Informe uma janela de tempo válida.");
+      if (jan <= 0) throw new Error("A janela de tempo deve ser maior que zero.");
+      if (t < 0 || t > jan) throw new Error("O instante t deve estar entre 0 e a janela de tempo.");
+      const d1 = derivada(coef), M = avaliarPolinomio(coef, t), r = avaliarPolinomio(d1, t), uso = M / RAM * 100;
+      $("d-rate").textContent = fmt(r) + " MB/s";
+      $("d-mem").textContent = fmt(M) + " MB";
+      $("d-uso").textContent = uso.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+      $("d-m").textContent = "M(t) = " + fpoli(coef);
+      $("d-d").textContent = "M′(t) = " + fpoli(d1) + "   (regra da potência)";
+      $("d-calc").textContent = "M′(" + fnum(t) + ") = " + fmt(r) + " MB/s";
+      const sit = $("d-sit");
+      if (uso > 100) { sit.textContent = "Memória esgotada"; sit.className = "st err"; }
+      else if (uso > 90) { sit.textContent = "Crítico"; sit.className = "st err"; }
+      else if (uso > 70) { sit.textContent = "Alto"; sit.className = "st warn"; }
+      else { sit.textContent = "Normal"; sit.className = "st ok"; }
+      let h = "<tr><th>h</th><th>[M(t+h) − M(t)] / h (MB/s)</th></tr>";
+      for (const hh of [1, 0.1, 0.01, 0.001, 0.0001])
+        h += "<tr><td>" + hh.toLocaleString("pt-BR") + "</td><td>" + quociente(coef, t, hh).toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + "</td></tr>";
+      h += "<tr><td>h → 0</td><td><b>" + r.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + "</b></td></tr>";
+      $("d-tabela").innerHTML = h;
+      $("s-der").textContent = "M′ = " + fmt(r) + " MB/s · " + uso.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + "%";
+      der = { coef, t, janela: jan, m: M, d: r };
+    } catch (e) { $("d-erro").textContent = e.message; }
+  }
+
+  function calcular() {
+    const txt = $("n").value.trim(), n = Number(txt);
+    if (txt === "" || !Number.isSafeInteger(n) || n < 0) {
+      $("erro").textContent = "Digite uma quantidade inteira e não negativa de requisições.";
+      return;
+    }
+    $("erro").textContent = "";
+    nAtual = n; dados = calcularCarga(n);
+    limites(n); matrizes(dados); derivadas(); primitivas();
+    empurrar(); redesenhar();
+  }
+
+  function mostrar(p, s) {
+    painel = p; if (s !== undefined) srv = s;
+    document.querySelectorAll(".pane").forEach((e) => e.classList.toggle("on", e.id === "pane-" + p));
+    document.querySelectorAll(".item").forEach((e) =>
+      e.classList.toggle("sel", e.dataset.pane === p));
+    servidorSel(); redesenhar();
+  }
+
+  document.querySelectorAll(".item").forEach((b) =>
+    b.addEventListener("click", () => mostrar(b.dataset.pane, b.dataset.srv !== undefined ? Number(b.dataset.srv) : undefined)));
+  $("calcular").addEventListener("click", calcular);
+  $("n").addEventListener("keydown", (e) => { if (e.key === "Enter") calcular(); });
+  ["p-a0", "p-a1", "p-a2", "p-a3", "p-t0", "p-t1"].forEach((id) =>
+    $(id).addEventListener("input", () => { primitivas(); redesenhar(); }));
+  ["d-b0", "d-b1", "d-b2", "d-b3", "d-t", "d-j"].forEach((id) =>
+    $(id).addEventListener("input", () => { derivadas(); redesenhar(); }));
+  setInterval(() => { empurrar(); redesenhar(); }, 1000);
+  window.addEventListener("resize", redesenhar);
+
+  // tabela de aproximação (Limites)
+  let h = "<tr><th>n</th><th>n/C</th><th>T(n) em ms</th></tr>";
+  for (const n of [500, 900, 990, 999, 999.9]) h += "<tr><td>" + n.toLocaleString("pt-BR") + "</td><td>" + pct(n) + "</td><td>" + fmt(T(n)) + "</td></tr>";
+  $("tabela").innerHTML = h;
+
+  window.SimuladorServidores = { T, derivada, avaliarPolinomio, primitiva, volumeAcumulado, calcularCarga, calcular };
+  calcular();
+  for (let i = 0; i < 14; i++) empurrar();
+  redesenhar();
+})();
+</script>
+</body>
+</html>
